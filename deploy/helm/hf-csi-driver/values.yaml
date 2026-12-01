@@ -13,6 +13,13 @@ hfMount:
     pullPolicy: IfNotPresent
   hostNetwork: true
   logFormat: ""
+  # Port the injected sidecar serves its Prometheus cache metrics on
+  # (hf_mount_cache_*_total, one series per volume source), declared as the
+  # container port "hfmount-metrics". 0 disables. Needs an hf-mount image with
+  # --metrics-addr (released after v0.14.1): an older sidecar rejects the flag
+  # and the pod never starts. Pick a port the workload containers do not use,
+  # as they share the pod network namespace.
+  metricsPort: 0
   # Default memory request for the hf-mount container (mount pod or injected
   # sidecar) when the volume sets no memoryRequest. Writable volumes reserve
   # what the write pipeline can hold under a stalled upload (~1.8GiB measured);

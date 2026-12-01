@@ -30,6 +30,9 @@ const (
 	// TmpVolumeMountPath is the mount path of the tmp volume inside the sidecar.
 	TmpVolumeMountPath = "/hf-csi-tmp"
 
+	// SidecarMetricsPortName names the sidecar's metrics port (15 characters at most).
+	SidecarMetricsPortName = "hfmount-metrics"
+
 	// volumeAttrMountMode opts a volume out of sidecar injection when set to
 	// "mountpod". Must stay in sync with pkg/driver: volumeCtxMountMode.
 	volumeAttrMountMode  = "mountMode"
@@ -74,6 +77,10 @@ type Config struct {
 
 	// SidecarLogFormat is the optional RUST_LOG_FORMAT value for the sidecar mounter.
 	SidecarLogFormat string
+
+	// SidecarMetricsPort is the port the sidecar serves its Prometheus cache
+	// metrics on. 0 disables them.
+	SidecarMetricsPort int
 }
 
 // Injector is a mutating admission webhook handler that injects the hf-mount

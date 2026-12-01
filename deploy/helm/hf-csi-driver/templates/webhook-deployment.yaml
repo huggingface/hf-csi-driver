@@ -44,6 +44,9 @@ spec:
             {{- if .Values.hfMount.logFormat }}
             - --sidecar-log-format={{ .Values.hfMount.logFormat }}
             {{- end }}
+            {{- if .Values.hfMount.metricsPort }}
+            - --sidecar-metrics-port={{ .Values.hfMount.metricsPort }}
+            {{- end }}
             - --v={{ .Values.logVerbosity }}
           ports:
             - containerPort: {{ .Values.webhook.port }}

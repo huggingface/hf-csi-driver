@@ -10,6 +10,8 @@
 #                      If pointing to a local tag, image must already be loaded.
 #   HF_MOUNT_BUILD_DIR If set, docker build hf-mount from this directory
 #                      instead of pulling HF_MOUNT_IMAGE.
+#   HF_MOUNT_METRICS_PORT If set, the chart value hfMount.metricsPort (the
+#                      sidecar/10-metrics test is skipped without it).
 
 set -euo pipefail
 
@@ -87,6 +89,10 @@ HELM_ARGS=(
   --set hfMount.image.tag="$HFMOUNT_TAG"
   --set hfMount.image.pullPolicy=Never
 )
+
+if [[ -n "${HF_MOUNT_METRICS_PORT:-}" ]]; then
+  HELM_ARGS+=(--set hfMount.metricsPort="$HF_MOUNT_METRICS_PORT")
+fi
 
 if [[ "$MODE" == "sidecar" ]]; then
   HELM_ARGS+=(

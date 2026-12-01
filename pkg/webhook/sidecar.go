@@ -88,7 +88,8 @@ func injectSidecar(pod *corev1.Pod, config Config, volumeCount int, resources dr
 		ImagePullPolicy: corev1.PullIfNotPresent,
 		RestartPolicy:   ptr.To(corev1.ContainerRestartPolicyAlways),
 		Command:         []string{"hf-mount-fuse-sidecar"},
-		Args:            []string{"--tmp-dir=" + TmpVolumeMountPath, fmt.Sprintf("--expected-mounts=%d", volumeCount)},
+		Args:            sidecarArgs(config, volumeCount),
+		Ports:           sidecarPorts(config),
 		Env:             sidecarEnv,
 		SecurityContext: &corev1.SecurityContext{
 			RunAsNonRoot:             ptr.To(true),
@@ -125,6 +126,27 @@ func injectSidecar(pod *corev1.Pod, config Config, volumeCount int, resources dr
 	// Must be first so the FUSE daemon is running before other init containers
 	// that might access the HF volume.
 	pod.Spec.InitContainers = append([]corev1.Container{sidecar}, pod.Spec.InitContainers...)
+}
+
+// sidecarArgs builds the hf-mount-fuse-sidecar command line.
+func sidecarArgs(config Config, volumeCount int) []string {
+	args := []string{"--tmp-dir=" + TmpVolumeMountPath, fmt.Sprintf("--expected-mounts=%d", volumeCount)}
+	if config.SidecarMetricsPort > 0 {
+		args = append(args, fmt.Sprintf("--metrics-addr=0.0.0.0:%d", config.SidecarMetricsPort))
+	}
+	return args
+}
+
+// sidecarPorts declares the metrics port, so a PodMonitor can select it by name.
+func sidecarPorts(config Config) []corev1.ContainerPort {
+	if config.SidecarMetricsPort <= 0 {
+		return nil
+	}
+	return []corev1.ContainerPort{{
+		Name:          SidecarMetricsPortName,
+		ContainerPort: int32(config.SidecarMetricsPort),
+		Protocol:      corev1.ProtocolTCP,
+	}}
 }
 
 // ensureTerminationGracePeriod raises the pod-level grace period to at least

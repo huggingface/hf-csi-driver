@@ -21,6 +21,7 @@ TESTS+=(
   07-token-perms.sh
   08-multi-volume.sh
   09-stuck-sidecar.sh
+  10-metrics.sh
 )
 
 trap '$SCRIPT_DIR/99-debug.sh' ERR
