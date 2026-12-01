@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"reflect"
-	"strings"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
@@ -359,39 +358,29 @@ func TestScanHFCSIVolumes_ReadOnlyDetection(t *testing.T) {
 	}
 }
 
-func injectedSidecar(t *testing.T, config Config) *corev1.Container {
-	t.Helper()
-	pod := &corev1.Pod{}
-	injectSidecar(pod, config, 2, driver.MountResources{}, false)
-	for i := range pod.Spec.InitContainers {
-		if pod.Spec.InitContainers[i].Name == SidecarContainerName {
-			return &pod.Spec.InitContainers[i]
+func TestInjectSidecar_MetricsPort(t *testing.T) {
+	baseArgs := []string{"--tmp-dir=" + TmpVolumeMountPath, "--expected-mounts=2"}
+	cases := []struct {
+		port      int
+		wantArgs  []string
+		wantPorts []corev1.ContainerPort
+	}{
+		{port: 0, wantArgs: baseArgs},
+		{
+			port:      9184,
+			wantArgs:  append(append([]string{}, baseArgs...), "--metrics-addr=0.0.0.0:9184"),
+			wantPorts: []corev1.ContainerPort{{Name: SidecarMetricsPortName, ContainerPort: 9184, Protocol: corev1.ProtocolTCP}},
+		},
+	}
+	for _, tc := range cases {
+		pod := &corev1.Pod{}
+		injectSidecar(pod, Config{SidecarImage: "test:latest", SidecarMetricsPort: tc.port}, 2, driver.MountResources{}, false)
+		sc := pod.Spec.InitContainers[0]
+		if !reflect.DeepEqual(sc.Args, tc.wantArgs) {
+			t.Errorf("port %d: want args %v, got %v", tc.port, tc.wantArgs, sc.Args)
 		}
-	}
-	t.Fatalf("sidecar container %q was not injected", SidecarContainerName)
-	return nil
-}
-
-func TestInjectSidecar_MetricsOffByDefault(t *testing.T) {
-	sc := injectedSidecar(t, Config{SidecarImage: "test:latest"})
-	for _, arg := range sc.Args {
-		if strings.HasPrefix(arg, "--metrics-addr") {
-			t.Fatalf("metrics flag set without a metrics port: %v", sc.Args)
+		if !reflect.DeepEqual(sc.Ports, tc.wantPorts) {
+			t.Errorf("port %d: want ports %v, got %v", tc.port, tc.wantPorts, sc.Ports)
 		}
-	}
-	if len(sc.Ports) != 0 {
-		t.Fatalf("want no container ports, got %v", sc.Ports)
-	}
-}
-
-func TestInjectSidecar_PassesMetricsPortToSidecar(t *testing.T) {
-	sc := injectedSidecar(t, Config{SidecarImage: "test:latest", SidecarMetricsPort: 9184})
-	want := []string{"--tmp-dir=" + TmpVolumeMountPath, "--expected-mounts=2", "--metrics-addr=0.0.0.0:9184"}
-	if !reflect.DeepEqual(sc.Args, want) {
-		t.Fatalf("want args %v, got %v", want, sc.Args)
-	}
-	wantPorts := []corev1.ContainerPort{{Name: SidecarMetricsPortName, ContainerPort: 9184, Protocol: corev1.ProtocolTCP}}
-	if !reflect.DeepEqual(sc.Ports, wantPorts) {
-		t.Fatalf("want ports %v, got %v", wantPorts, sc.Ports)
 	}
 }
