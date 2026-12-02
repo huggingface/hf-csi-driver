@@ -55,7 +55,7 @@ func main() {
 		webhookCertDir   = flag.String("webhook-cert-dir", "/etc/tls-certs", "Directory containing TLS cert and key")
 		sidecarImage     = flag.String("sidecar-image", "", "Container image for the sidecar mounter (required in webhook mode)")
 		sidecarLogFormat = flag.String("sidecar-log-format", "", "Optional RUST_LOG_FORMAT value for the sidecar mounter")
-		sidecarMetrics   = flag.Int("sidecar-metrics-port", 0, "Port the sidecar mounter serves its Prometheus cache metrics on (0 disables). The sidecar image must support --metrics-addr")
+		sidecarMetrics   = flag.Int("sidecar-metrics-port", 0, "Port the sidecar mounter serves its Prometheus cache metrics on (0 disables). Needs hf-mount >= v0.15.0")
 
 		showVersion = flag.Bool("version", false, "Print version and exit")
 	)

@@ -330,9 +330,9 @@ spec:
 
 The port is opened in the pod network namespace, so pick one the workload
 containers do not use. A bind failure is logged by the sidecar and the mounts
-keep working without metrics. The sidecar image must support `--metrics-addr`
-(hf-mount releases after v0.14.1): an older sidecar rejects the flag and the
-pod never starts.
+keep working without metrics. The sidecar image must be hf-mount v0.15.0 or later
+(the chart default): an older sidecar rejects the flag and the pod never
+starts.
 
 **Mount-pod mode** (`mountMode: mountpod`). Each volume runs its own hf-mount
 process: pass the flag in the volume's mount options

@@ -8,14 +8,13 @@ hfMount:
   image:
     repository: ghcr.io/huggingface/hf-mount-fuse
     # Default for source installs; overwritten at release time with the latest hf-mount release tag.
-    # v0.13.6 uploads xorbs through presigned S3 URLs (xet-core v1.8.0 Direct-S3).
-    tag: v0.13.6
+    # v0.15.0 serves the cache metrics of hfMount.metricsPort (--metrics-addr).
+    tag: v0.15.0
     pullPolicy: IfNotPresent
   hostNetwork: true
   logFormat: ""
   # Port the injected sidecar serves its Prometheus cache metrics on, 0
-  # disables. Needs an hf-mount image with --metrics-addr (after v0.14.1). See
-  # "Cache metrics" in the README.
+  # disables. Needs hf-mount >= v0.15.0. See "Cache metrics" in the README.
   metricsPort: 0
   # Default memory request for the hf-mount container (mount pod or injected
   # sidecar) when the volume sets no memoryRequest. Writable volumes reserve
