@@ -91,6 +91,7 @@ HELM_ARGS=(
 if [[ "$MODE" == "sidecar" ]]; then
   HELM_ARGS+=(
     --set webhook.enabled=true
+    --set hfMount.metricsPort="$SIDECAR_METRICS_PORT"
     --set webhook.image.repository="$DRIVER_REPO"
     --set webhook.image.tag="$DRIVER_TAG"
     --set webhook.image.pullPolicy=Never

@@ -253,6 +253,9 @@ jobs:
       - name: 09-stuck-sidecar
         run: test/e2e/sidecar/09-stuck-sidecar.sh
 
+      - name: 10-metrics
+        run: test/e2e/sidecar/10-metrics.sh
+
       - name: Debug on failure
         if: failure()
         run: test/e2e/sidecar/99-debug.sh

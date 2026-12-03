@@ -55,6 +55,7 @@ func main() {
 		webhookCertDir   = flag.String("webhook-cert-dir", "/etc/tls-certs", "Directory containing TLS cert and key")
 		sidecarImage     = flag.String("sidecar-image", "", "Container image for the sidecar mounter (required in webhook mode)")
 		sidecarLogFormat = flag.String("sidecar-log-format", "", "Optional RUST_LOG_FORMAT value for the sidecar mounter")
+		sidecarMetrics   = flag.Int("sidecar-metrics-port", 0, "Port the sidecar mounter serves its Prometheus cache metrics on (0 disables). Needs hf-mount >= v0.15.0")
 
 		showVersion = flag.Bool("version", false, "Print version and exit")
 	)
@@ -75,7 +76,7 @@ func main() {
 	case "node":
 		runNode(*endpoint, *nodeID, *cacheDir, *mountImage, *mountPullPolicy, *mountPullSecrets, *mountServiceAcct, *namespace, *mountHostNetwork, *mountReadyWait, *kubeletRoot, *fuseSweepEnabled, *fuseSweepIntvl, *startupTaintKey)
 	case "webhook":
-		runWebhook(*webhookPort, *webhookCertDir, *sidecarImage, *sidecarLogFormat)
+		runWebhook(*webhookPort, *webhookCertDir, *sidecarImage, *sidecarLogFormat, *sidecarMetrics)
 	default:
 		klog.Fatalf("Unknown mode %q (must be 'node' or 'webhook')", *mode)
 	}
@@ -166,9 +167,12 @@ func runNode(endpoint, nodeID, cacheDir, mountImage, mountPullPolicy, mountPullS
 	}
 }
 
-func runWebhook(port int, certDir, sidecarImage, sidecarLogFormat string) {
+func runWebhook(port int, certDir, sidecarImage, sidecarLogFormat string, sidecarMetricsPort int) {
 	if sidecarImage == "" {
 		klog.Fatal("--sidecar-image is required in webhook mode")
+	}
+	if sidecarMetricsPort < 0 || sidecarMetricsPort > 65535 {
+		klog.Fatalf("--sidecar-metrics-port must be between 0 and 65535, got %d", sidecarMetricsPort)
 	}
 
 	scheme := runtime.NewScheme()
@@ -189,7 +193,7 @@ func runWebhook(port int, certDir, sidecarImage, sidecarLogFormat string) {
 		klog.Fatalf("Failed to add readyz check: %v", err)
 	}
 
-	config := webhook.Config{SidecarImage: sidecarImage, SidecarLogFormat: sidecarLogFormat}
+	config := webhook.Config{SidecarImage: sidecarImage, SidecarLogFormat: sidecarLogFormat, SidecarMetricsPort: sidecarMetricsPort}
 	decoder := admission.NewDecoder(scheme)
 	injector := webhook.NewInjector(config, mgr.GetAPIReader(), decoder)
 

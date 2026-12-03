@@ -292,6 +292,53 @@ volumeAttributes:
   mountFlags: "advanced-writes,dir-mode=0777,file-mode=0666"
 ```
 
+## Cache metrics
+
+hf-mount can serve its local disk cache counters (hits, misses, and the bytes
+of each) in the Prometheus text format. The series are
+`hf_mount_cache_{hits,misses,hit_bytes,miss_bytes}_total`, labelled with the
+volume `source` and the `cache` layer. See the
+[hf-mount README](https://github.com/huggingface/hf-mount#options) for what
+each counter measures.
+
+**Sidecar mode.** Set the chart value `hfMount.metricsPort` (flag
+`--sidecar-metrics-port` on the webhook). The webhook then starts every
+injected sidecar with `--metrics-addr=0.0.0.0:<port>` and declares the
+container port `hfmount-metrics`. One sidecar serves the series of all the
+HF CSI volumes of its pod.
+
+```yaml
+hfMount:
+  metricsPort: 9184
+```
+
+Scrape it with a `PodMonitor` (Prometheus Operator) that selects your workload
+pods:
+
+```yaml
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: hf-mount
+spec:
+  selector:
+    matchLabels:
+      app: my-app
+  podMetricsEndpoints:
+    - port: hfmount-metrics
+```
+
+The port is opened in the pod network namespace, so pick one the workload
+containers do not use. A bind failure is logged by the sidecar and the mounts
+keep working without metrics. The sidecar image must be hf-mount v0.15.0 or later
+(the chart default): an older sidecar rejects the flag and the pod never
+starts.
+
+**Mount-pod mode** (`mountMode: mountpod`). Each volume runs its own hf-mount
+process: pass the flag in the volume's mount options
+(`metrics-addr=0.0.0.0:<port>`). Mount pods use the host network by default
+(`hfMount.hostNetwork`), so give each volume on a node a different port.
+
 ## Building
 
 ```bash

@@ -3,6 +3,7 @@ package webhook
 import (
 	"context"
 	"fmt"
+	"reflect"
 	"testing"
 
 	corev1 "k8s.io/api/core/v1"
@@ -354,5 +355,32 @@ func TestScanHFCSIVolumes_ReadOnlyDetection(t *testing.T) {
 				t.Fatalf("want allReadOnly=%v, got %v", tc.allReadOnly, allReadOnly)
 			}
 		})
+	}
+}
+
+func TestInjectSidecar_MetricsPort(t *testing.T) {
+	baseArgs := []string{"--tmp-dir=" + TmpVolumeMountPath, "--expected-mounts=2"}
+	cases := []struct {
+		port      int
+		wantArgs  []string
+		wantPorts []corev1.ContainerPort
+	}{
+		{port: 0, wantArgs: baseArgs},
+		{
+			port:      9184,
+			wantArgs:  append(append([]string{}, baseArgs...), "--metrics-addr=0.0.0.0:9184"),
+			wantPorts: []corev1.ContainerPort{{Name: SidecarMetricsPortName, ContainerPort: 9184, Protocol: corev1.ProtocolTCP}},
+		},
+	}
+	for _, tc := range cases {
+		pod := &corev1.Pod{}
+		injectSidecar(pod, Config{SidecarImage: "test:latest", SidecarMetricsPort: tc.port}, 2, driver.MountResources{}, false)
+		sc := pod.Spec.InitContainers[0]
+		if !reflect.DeepEqual(sc.Args, tc.wantArgs) {
+			t.Errorf("port %d: want args %v, got %v", tc.port, tc.wantArgs, sc.Args)
+		}
+		if !reflect.DeepEqual(sc.Ports, tc.wantPorts) {
+			t.Errorf("port %d: want ports %v, got %v", tc.port, tc.wantPorts, sc.Ports)
+		}
 	}
 }

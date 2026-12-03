@@ -121,6 +121,16 @@ func injectSidecar(pod *corev1.Pod, config Config, volumeCount int, resources dr
 		Resources: driver.BuildResourceRequirements(resources, driver.DefaultMountCPURequest, driver.DefaultMemoryRequestFor(allReadOnly)),
 	}
 
+	// The named port lets a PodMonitor select the metrics endpoint.
+	if config.SidecarMetricsPort != 0 {
+		sidecar.Args = append(sidecar.Args, fmt.Sprintf("--metrics-addr=0.0.0.0:%d", config.SidecarMetricsPort))
+		sidecar.Ports = []corev1.ContainerPort{{
+			Name:          SidecarMetricsPortName,
+			ContainerPort: int32(config.SidecarMetricsPort),
+			Protocol:      corev1.ProtocolTCP,
+		}}
+	}
+
 	// Prepend as init container (native sidecar, KEP-753).
 	// Must be first so the FUSE daemon is running before other init containers
 	// that might access the HF volume.
